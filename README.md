@@ -33,6 +33,7 @@ I do not know if this will work yet and I am currently still just listing out pa
 * godot
 * ***hyprland***
 * ***hyprland-guiutils***
+* kitty
 * lazygit
 * lib32-nvidia-utils **(multilib)**
 * musescore
