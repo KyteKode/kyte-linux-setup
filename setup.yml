@@ -136,3 +136,9 @@
       loop:
         - codext
       become: false
+    
+    - name: Apply dotfiles
+      ansible.builtin.command:
+        cmd: chezmoi init --apply https://github.com/KyteKode/kyte-chezmoi.git
+        creates: ~/.local/share/chezmoi
+      become: false
