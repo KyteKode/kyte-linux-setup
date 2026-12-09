@@ -1,0 +1,138 @@
+- name: Setup Arch Linux System
+  hosts: localhost
+  connection: local
+  become: true
+  tasks:
+    - name: Install packages
+      community.general.pacman:
+        name:
+          - bacon
+          - bat
+          - blender
+          - bluez
+          - bluez-utils
+          - btop
+          - chezmoi
+          - chntpw
+          - clang
+          - cmake
+          - curl
+          - discord
+          - dkms
+          - efibootmgr
+          - eza
+          - fastfetch
+          - fd
+          - firefox-developer-edition
+          - fish
+          - flatpak
+          - fzf
+          - github-cli
+          - git
+          - go
+          - godot
+          - hyprland
+          - hyprland-guiutils
+          - kitty
+          - lazygit
+          - musescore
+          - neovim
+          - networkmanager
+          - npm
+          - nodejs
+          - ntfs-3g
+          - nvidia-open-dkms
+          - nvidia-utils
+          - pavucontrol
+          - pipewire-pulse
+          - power-profiles-daemon
+          - python-pipx
+          - ripgrep
+          - rofi
+          - rustup
+          - solaar
+          - starship
+          - tmux
+          - waybar
+          - wine
+          - wl-clipboard
+          - yazi
+          - zoxide
+        state: present
+        update_cache: true
+
+    - name: Enable multilib
+      ansible.builtin.replace:
+        path: /etc/pacman.conf
+        regexp: "^#\\[multilib\\]\\n#Include = /etc/pacman.d/mirrorlist"
+        replace: "[multilib]\nInclude = /etc/pacman.d/mirrorlist"
+
+    - name: Install multilib packages
+      community.general.pacman:
+        - lib32-nvidia-utils
+        - steam
+
+    - name: Check if yay is already installed
+      ansible.builtin.stat:
+        path: /usr/bin/yay
+      register: yay_bin
+    
+    - name: Clone yay
+      ansible.builtin.git:
+        repo: https://aur.archlinux.org/yay.git
+        dest: /tmp/yay
+      become: false
+      when: not yay_bin.stat.exists
+    
+    - name: Build yay
+      ansible.builtin.command:
+        cmd: makepkg --noconfirm
+        chdir: /tmp/yay
+        creates: /tmp/yay/yay-*.pkg.tar.zst
+      become: false
+      when: not yay_bin.stat.exists
+    
+    - name: Find built package
+      ansible.builtin.find:
+        paths: /tmp/yay
+        patterns: "yay-[0-9]*.pkg.tar.zst"
+      register: yay_pkg
+      when: not yay_bin.stat.exists
+
+    - name: Install yay
+      community.general.pacman:
+        name: "{{ yay_pkg.files[0].path }}"
+        state: present
+      when: not yay_bin.stat.exists
+    
+    - name: Install AUR packages
+      kewlfft.aur.aur:
+        use: yay
+        name:
+          - claude-desktop-bin
+          - google-chrome-dev
+          - hyprmoncfg-bin
+          - muse-sounds-manager-bin
+          - wlogout
+    
+    - name: Add Flathub remote
+      community.general.flatpak_remote:
+        name: flathub
+        flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+        state: present
+
+    - name: Install flatpak apps
+      community.general.flatpak:
+        name:
+          - com.bambulab.BambuStudio
+          - org.vinegarhq.Sober
+        remote: flathub
+        state: present
+    
+    - name: Install pipx apps
+      community.general.pipx:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - codext
+      become: false
