@@ -50,6 +50,7 @@
           - ripgrep
           - rofi
           - rustup
+          - sddm
           - solaar
           - starship
           - tmux
@@ -114,6 +115,7 @@
           - hyprmoncfg-bin
           - muse-sounds-manager-bin
           - wlogout
+          - visor
     
     - name: Add Flathub remote
       community.general.flatpak_remote:
@@ -142,3 +144,15 @@
         cmd: chezmoi init --apply https://github.com/KyteKode/kyte-chezmoi.git
         creates: ~/.local/share/chezmoi
       become: false
+
+    - name: Install visor
+      ansible.builtin.command:
+        cmd: visor install
+
+    - name: Enable sddm
+      ansible.builin.command:
+        cmd: systemctl enable sddm
+
+    - name: Message to restart
+      ansible.builtin.debug:
+        msg: "Restart for changes to take effect."
